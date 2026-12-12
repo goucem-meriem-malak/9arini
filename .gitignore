@@ -41,5 +41,5 @@ android/.gradle/
 *.iml
 .DS_Store
 Thumbs.db
-
-SETUP.md
+supabase/.temp/
+supabase/.branches/

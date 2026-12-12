@@ -8,15 +8,27 @@ import '../../core/widgets/states.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 
-class MembersScreen extends ConsumerWidget {
+class MembersScreen extends ConsumerStatefulWidget {
   const MembersScreen({super.key, required this.classId});
   final String classId;
+  @override
+  ConsumerState<MembersScreen> createState() => _MembersState();
+}
+
+class _MembersState extends ConsumerState<MembersScreen> {
+  bool _synced = false;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final classId = widget.classId;
     final repo = ref.watch(repoProvider);
+    final cls = ref.watch(classProvider(classId)).valueOrNull;
     final c = context.c;
     if (repo == null) return const SizedBox.shrink();
+    if (!_synced) {
+      _synced = true;
+      repo.resyncSeats(classId).catchError((_) {});
+    }
 
     Future<void> act(Future<void> Function() f) async {
       try {
@@ -59,7 +71,13 @@ class MembersScreen extends ConsumerWidget {
               for (final m in pending)
                 tile(m, [
                   IconButton(tooltip: context.t('reject'), icon: Icon(Icons.close_rounded, color: c.error), onPressed: () => act(() => repo.decide(classId, m.uid, false))),
-                  IconButton(tooltip: context.t('approve'), icon: Icon(Icons.check_rounded, color: c.success), onPressed: () => act(() => repo.decide(classId, m.uid, true))),
+                  IconButton(tooltip: context.t('approve'), icon: Icon(Icons.check_rounded, color: c.success), onPressed: () {
+                    if (cls != null && cls.members >= cls.capacity) {
+                      context.toast(context.t('class_full'));
+                      return;
+                    }
+                    act(() => repo.decide(classId, m.uid, true));
+                  }),
                 ]),
             ],
             SectionTitle(context.t('members_tab')),

@@ -22,7 +22,6 @@ class PostDetailScreen extends ConsumerStatefulWidget {
 
 class _PostDetailState extends ConsumerState<PostDetailScreen> {
   final _comment = TextEditingController();
-  List<String>? _draftVote;
 
   @override
   void dispose() {
@@ -110,24 +109,28 @@ class _PostDetailState extends ConsumerState<PostDetailScreen> {
                       icon: Icons.download_rounded,
                       secondary: true,
                       onPressed: () => _guard(() async {
-                        final url = await repo.fileUrl(p.filePath);
+                        final url = await repo.fileUrl(widget.classId, p.filePath);
                         await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
                       }),
                     ),
                   ),
                 if (p.type == 'list') ...[const SizedBox(height: Sp.l), for (final it in p.listItems) Padding(padding: const EdgeInsets.only(bottom: Sp.s), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.check_circle_outline_rounded, size: 20, color: c.primary), const SizedBox(width: Sp.s), Expanded(child: Text(it, style: context.tx.bodyLarge))]))],
-                if (p.type == 'poll') _Poll(post: p, repo: repo, classId: widget.classId, draft: _draftVote, onDraft: (v) => setState(() => _draftVote = v), guard: _guard),
+                if (p.type == 'poll') _Poll(post: p, repo: repo, classId: widget.classId, uid: me.uid, guard: _guard),
                 const SizedBox(height: Sp.l),
-                StreamBuilder<String?>(
-                  stream: repo.myReaction(widget.classId, p.id),
-                  builder: (context, rs) => Wrap(spacing: Sp.s, children: [
-                    for (final k in reactionKeys)
-                      Tag(
-                        '${reactionEmoji[k]} ${p.reactions[k] ?? 0}',
-                        selected: rs.data == k,
-                        onTap: () => _guard(() => repo.react(widget.classId, p.id, rs.data == k ? null : k)),
-                      ),
-                  ]),
+                StreamBuilder<Map<String, String>>(
+                  stream: repo.reactions(widget.classId, p.id),
+                  builder: (context, rs) {
+                    final all = rs.data ?? const <String, String>{};
+                    final mine = all[me.uid];
+                    return Wrap(spacing: Sp.s, children: [
+                      for (final k in reactionKeys)
+                        Tag(
+                          '${reactionEmoji[k]} ${all.values.where((e) => e == k).length}',
+                          selected: mine == k,
+                          onTap: () => _guard(() => repo.react(widget.classId, p.id, mine == k ? null : k)),
+                        ),
+                    ]);
+                  },
                 ),
                 SectionTitle(context.t('comments')),
                 if (!p.commentsEnabled && !owner)
@@ -200,36 +203,33 @@ class _PostDetailState extends ConsumerState<PostDetailScreen> {
 }
 
 class _Poll extends StatelessWidget {
-  const _Poll({required this.post, required this.repo, required this.classId, required this.draft, required this.onDraft, required this.guard});
+  const _Poll({required this.post, required this.repo, required this.classId, required this.uid, required this.guard});
   final PostModel post;
   final Repo repo;
-  final String classId;
-  final List<String>? draft;
-  final ValueChanged<List<String>> onDraft;
+  final String classId, uid;
   final Future<void> Function(Future<void> Function()) guard;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final total = post.pollCounts.values.fold<int>(0, (a, b) => a + b);
-    return StreamBuilder<List<String>>(
-      stream: repo.myVote(classId, post.id),
+    return StreamBuilder<Map<String, List<String>>>(
+      stream: repo.votes(classId, post.id),
       builder: (context, snap) {
-        final mine = snap.data ?? const <String>[];
-        final sel = draft ?? mine;
+        final votes = snap.data ?? const <String, List<String>>{};
+        final mine = votes[uid] ?? const <String>[];
+        final voters = votes.length;
         return Padding(
           padding: const EdgeInsets.only(top: Sp.l),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (post.multi) Padding(padding: const EdgeInsets.only(bottom: Sp.s), child: Text(context.t('multi_choice'), style: context.tx.bodySmall)),
             for (final o in post.options)
               Builder(builder: (_) {
-                final n = post.pollCounts[o.id] ?? 0;
-                final frac = total == 0 ? 0.0 : n / total;
-                final on = sel.contains(o.id);
-                return Pressable(
+                final n = votes.values.where((v) => v.contains(o.id)).length;
+                final frac = voters == 0 ? 0.0 : n / voters;
+                final on = mine.contains(o.id);
+                return InkWell(
                   onTap: () {
-                    final next = post.multi ? (on ? sel.where((e) => e != o.id).toList() : [...sel, o.id]) : [o.id];
-                    onDraft(next);
+                    final next = post.multi ? (on ? mine.where((e) => e != o.id).toList() : [...mine, o.id]) : [o.id];
                     if (next.isNotEmpty) guard(() => repo.vote(classId, post.id, next));
                   },
                   child: Container(

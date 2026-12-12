@@ -69,9 +69,11 @@ ThemeData buildTheme(Brightness b, Locale locale) {
       showDragHandle: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Rd.xl))),
     ),
-    dialogTheme: DialogTheme(
+    dialogTheme: DialogThemeData(
       backgroundColor: c.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rd.l)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Rd.l),
+      ),
     ),
     textSelectionTheme: TextSelectionThemeData(cursorColor: c.primary),
   );

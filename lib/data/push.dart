@@ -3,7 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
-/// Registers the device for push. The server sends messages (Cloud Functions);
+/// Registers the device for push. The free Supabase function sends the messages;
 /// the app only stores its own token under users/{uid}/tokens.
 abstract final class PushService {
   static String? _uid;

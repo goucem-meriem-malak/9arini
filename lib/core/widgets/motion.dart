@@ -47,7 +47,13 @@ Page<void> fadeSlide(GoRouterState s, Widget child) => CustomTransitionPage<void
 
 /// Press feedback: scale 0.98 + light haptic.
 class Pressable extends StatefulWidget {
-  const Pressable({super.key, required this.child, this.onTap, this.semanticLabel});
+  const Pressable({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.semanticLabel,
+  });
+
   final Widget child;
   final VoidCallback? onTap;
   final String? semanticLabel;

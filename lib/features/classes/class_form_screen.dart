@@ -108,7 +108,7 @@ class _ClassFormState extends ConsumerState<ClassFormScreen> {
 
   Widget _pick(String label, String value, VoidCallback onTap) => Padding(
         padding: const EdgeInsets.only(bottom: Sp.m),
-        child: Pressable(
+        child: InkWell(
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minHeight: 52),

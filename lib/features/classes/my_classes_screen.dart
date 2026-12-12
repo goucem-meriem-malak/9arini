@@ -53,11 +53,11 @@ class _TutorList extends ConsumerWidget {
                 final c = list[i];
                 return Stack(children: [
                   ClassCard(model: c, index: i, onTap: () => context.push('/class/${c.id}')),
-                  if (c.pending > 0)
+                  if ((ref.watch(pendingCountProvider(c.id)).valueOrNull ?? 0) > 0)
                     PositionedDirectional(
                       top: Sp.s,
                       end: Sp.s,
-                      child: Tag(context.t('pending_n', {'n': '${c.pending}'}), selected: true),
+                      child: Tag(context.t('pending_n', {'n': '${ref.watch(pendingCountProvider(c.id)).valueOrNull ?? 0}'}), selected: true),
                     ),
                 ]);
               },
@@ -86,7 +86,7 @@ class _MemberList extends ConsumerWidget {
             final color = m.status == 'approved' ? c.success : (m.status == 'pending' ? c.warning : c.error);
             return FadeSlideIn(
               index: i,
-              child: Pressable(
+              child: InkWell(
                 onTap: () => context.push(m.status == 'approved' ? '/class/${m.classId}/space' : '/class/${m.classId}'),
                 child: Container(
                   margin: const EdgeInsets.only(bottom: Sp.m),

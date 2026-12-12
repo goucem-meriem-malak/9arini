@@ -5,9 +5,14 @@
 <h1 align="center">9arini</h1>
 <p align="center"><b>Find the right tutor. Learn anything.</b></p>
 
+
+
+
+
 <p align="center">
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-Dart-02569B" />
-  <img alt="Firebase" src="https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore%20%7C%20Functions-FFCA28" />
+  <img alt="Firebase" src="https://img.shields.io/badge/Firebase-Spark%20(free)-FFCA28" />
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Free-3ECF8E" />
   <img alt="Languages" src="https://img.shields.io/badge/languages-AR%20%7C%20FR%20%7C%20EN-1A6BEA" />
   <img alt="License" src="https://img.shields.io/badge/license-proprietary-lightgrey" />
 </p>
@@ -38,14 +43,15 @@ Add your screenshots with these exact names.
 | Part | Choice |
 | --- | --- |
 | App | Flutter, Riverpod, go_router |
-| Backend | Firebase Auth, Firestore, Storage, Cloud Functions (TypeScript), Cloud Messaging |
-| Security | Firestore and Storage rules, App Check (optional), Firestore rules tests |
+| Backend (free) | Firebase Spark: Auth, Firestore, Cloud Messaging. Supabase Free: one Edge Function (push and file links) and private file storage |
+| Security | Firestore rules, Firebase ID token check in the Edge Function, Firestore rules tests |
+| Cost | 0. No paid plan and no card are needed (see SETUP, Free limits) |
 
 ## Structure
 
 ```
 lib/        app code (core, data, features)
-functions/  Cloud Functions
+supabase/   free Edge Function and storage setup
 rules_test/ security rules tests
 assets/     logo, fonts, legal texts
 docs/       documentation, checklist, legal drafts

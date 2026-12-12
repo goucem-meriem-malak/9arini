@@ -4,7 +4,6 @@ import '../../core/ctx.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/motion.dart';
-import '../../data/catalog.dart';
 import '../../data/models.dart';
 
 IconData postIcon(String type) => switch (type) {
@@ -27,12 +26,12 @@ class PostCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final p = post;
-    final reactionTotal = p.reactions.values.fold<int>(0, (a, b) => a + b);
     return FadeSlideIn(
       index: index,
-      child: Pressable(
+        child: Semantics(
+        label: p.title,
+        child: InkWell(
         onTap: onTap,
-        semanticLabel: p.title,
         child: Container(
           margin: const EdgeInsets.only(bottom: Sp.m),
           padding: const EdgeInsets.all(Sp.l),
@@ -56,19 +55,10 @@ class PostCard extends StatelessWidget {
             if (p.type == 'document' && p.fileName.isNotEmpty) Padding(padding: const EdgeInsets.only(top: Sp.m), child: Tag(p.fileName, icon: Icons.attach_file_rounded)),
             if (p.type == 'poll') Padding(padding: const EdgeInsets.only(top: Sp.m), child: Tag('${p.options.length} ${context.t('options')}', icon: Icons.poll_rounded)),
             if (p.type == 'list') Padding(padding: const EdgeInsets.only(top: Sp.m), child: Text(p.listItems.take(3).map((e) => '• $e').join('\n'), style: context.tx.bodyMedium)),
-            const SizedBox(height: Sp.m),
-            Row(children: [
-              if (reactionTotal > 0) ...[
-                Text(reactionKeys.where((k) => (p.reactions[k] ?? 0) > 0).map((k) => reactionEmoji[k]).join(' '), style: const TextStyle(fontSize: 14)),
-                const SizedBox(width: Sp.xs),
-                Text('$reactionTotal', style: context.tx.bodySmall),
-                const SizedBox(width: Sp.l),
-              ],
-              if (p.commentsEnabled) ...[Icon(Icons.mode_comment_outlined, size: 16, color: c.muted), const SizedBox(width: Sp.xs), Text('${p.commentCount}', style: context.tx.bodySmall)],
-            ]),
+            if (p.commentsEnabled) Padding(padding: const EdgeInsets.only(top: Sp.m), child: Icon(Icons.mode_comment_outlined, size: 16, color: c.muted)),
           ]),
         ),
-      ),
+      ),),
     );
   }
 }

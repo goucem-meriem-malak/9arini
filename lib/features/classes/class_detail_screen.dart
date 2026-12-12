@@ -91,7 +91,7 @@ class _BodyState extends ConsumerState<_Body> {
     final owner = prof?.uid == m.tutorId;
     final approved = mem?.status == 'approved';
     final link = (owner || approved) && m.mode != 'in_person' ? ref.watch(linkProvider(m.id)).valueOrNull : null;
-    final tutor = ref.watch(tutorProvider(m.tutorId)).valueOrNull;
+    final stats = ref.watch(reviewStatsProvider(m.tutorId)).valueOrNull;
 
     Widget action;
     if (owner) {
@@ -177,7 +177,7 @@ class _BodyState extends ConsumerState<_Body> {
               if (m.schedule.isNotEmpty) InfoRow(Icons.schedule_rounded, m.schedule),
               InfoRow(Icons.event_seat_rounded, '${context.t('seats')}: ${m.members}/${m.capacity}'),
               if (link != null && link.isNotEmpty)
-                Pressable(
+                InkWell(
                   onTap: () => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication),
                   child: Container(
                     padding: const EdgeInsets.all(Sp.m),
@@ -190,7 +190,7 @@ class _BodyState extends ConsumerState<_Body> {
                 Text(m.description, style: context.tx.bodyLarge),
               ],
               SectionTitle(context.t('tutor')),
-              Pressable(
+              InkWell(
                 onTap: () => context.push('/tutor/${m.tutorId}'),
                 child: Container(
                   padding: const EdgeInsets.all(Sp.m),
@@ -199,7 +199,7 @@ class _BodyState extends ConsumerState<_Body> {
                     Avatar(m.tutorName),
                     const SizedBox(width: Sp.m),
                     Expanded(child: Text(m.tutorName, style: context.tx.titleMedium)),
-                    if (tutor != null && tutor.ratingCount > 0) ...[const Icon(Icons.star_rounded, color: Color(0xFFF5A623), size: 20), const SizedBox(width: 2), Text(tutor.ratingAvg.toStringAsFixed(1), style: context.tx.labelLarge)],
+                    if (stats != null && stats.count > 0) ...[const Icon(Icons.star_rounded, color: Color(0xFFF5A623), size: 20), const SizedBox(width: 2), Text(stats.avg.toStringAsFixed(1), style: context.tx.labelLarge)],
                   ]),
                 ),
               ),

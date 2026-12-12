@@ -29,6 +29,7 @@ class TutorScreen extends ConsumerWidget {
           final classes = (ref.watch(classesOfProvider(id)).valueOrNull ?? []).where((x) => x.status == 'open').toList();
           final reviews = ref.watch(reviewsProvider(id)).valueOrNull ?? [];
           final me = ref.watch(profileProvider).valueOrNull;
+          final stats = ref.watch(reviewStatsProvider(id)).valueOrNull ?? (count: 0, avg: 0.0);
           return ListView(padding: EdgeInsets.zero, children: [
             HeroBackdrop(
               height: 250,
@@ -41,9 +42,9 @@ class TutorScreen extends ConsumerWidget {
                   Text(t.name, style: context.tx.headlineMedium?.copyWith(color: Colors.white)),
                   const SizedBox(height: Sp.xs),
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Stars(value: t.ratingAvg, size: 18),
+                    Stars(value: stats.avg, size: 18),
                     const SizedBox(width: Sp.s),
-                    Text(context.pl('reviews', t.ratingCount), style: context.tx.bodySmall?.copyWith(color: Colors.white)),
+                    Text(context.pl('reviews', stats.count), style: context.tx.bodySmall?.copyWith(color: Colors.white)),
                   ]),
                 ]),
               ),
@@ -113,6 +114,7 @@ class TutorScreen extends ConsumerWidget {
       );
       if (ok == true) {
         await repo.saveReview(t.uid, classId, me.name, rating, text.text, exists: existing != null);
+        ref.invalidate(reviewStatsProvider(t.uid));
         if (context.mounted) context.toast(context.t('saved'));
       }
       text.dispose();

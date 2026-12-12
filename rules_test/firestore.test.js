@@ -23,14 +23,19 @@ beforeEach(async () => {
     await db.doc('users/tutor1').set({ name: 'Karim Benali', role: 'tutor' });
     await db.doc('users/alice').set({ name: 'Amina Haddad', role: 'student' });
     await db.doc('users/bob').set({ name: 'Yacine Messaoud', role: 'student' });
-    await db.doc('tutors/tutor1').set({ name: 'Karim Benali', ratingAvg: 0, ratingCount: 0 });
-    await db.doc('classes/c1').set({ tutorId: 'tutor1', tutorName: 'Karim Benali', title: 'Maths Bac 2027', status: 'open', memberCount: 1, capacity: 10 });
-    await db.doc('classes/full').set({ tutorId: 'tutor1', tutorName: 'Karim Benali', title: 'Physique Bac', status: 'open', memberCount: 5, capacity: 5 });
+    await db.doc('tutors/tutor1').set({ name: 'Karim Benali', bio: '', subjects: [], wilaya: '16', years: 3 });
+    await db.doc('classes/c1').set(cls('Maths Bac 2027', 1, 10));
+    await db.doc('classes/full').set(cls('Physique Bac', 5, 5));
     await db.doc('classes/c1/members/alice').set({ uid: 'alice', status: 'approved', tutorId: 'tutor1' });
     await db.doc('classes/c1/members/bob').set({ uid: 'bob', status: 'pending', tutorId: 'tutor1' });
     await db.doc('classes/c1/posts/p1').set({ type: 'announcement', title: 'Cours annulé', commentsEnabled: false, authorId: 'tutor1' });
     await db.doc('classes/c1/posts/p2').set({ type: 'announcement', title: 'Devoir', commentsEnabled: true, authorId: 'tutor1' });
   });
+});
+
+const cls = (title, memberCount, capacity) => ({
+  tutorId: 'tutor1', tutorName: 'Karim Benali', title, description: '', subject: 'math', level: 'bac', price: 3000,
+  priceUnit: 'month', wilaya: '16', commune: '', mode: 'in_person', schedule: '', capacity, status: 'open', memberCount,
 });
 
 const as = (uid) => env.authenticatedContext(uid, { email_verified: true }).firestore();
@@ -85,6 +90,16 @@ test('only approved students of the tutor can review', async () => {
   await assertSucceeds(as('alice').doc('tutors/tutor1/reviews/alice').set({ ...r, authorId: 'alice', authorName: 'Amina Haddad' }));
 });
 
-test('nobody can write rating fields on a tutor profile', async () => {
-  await assertFails(as('tutor1').doc('tutors/tutor1').update({ ratingAvg: 5 }));
+test('the tutor can approve a request and update the seat count; others cannot', async () => {
+  const db = as('tutor1');
+  const batch = db.batch();
+  batch.update(db.doc('classes/c1/members/bob'), { status: 'approved', decidedAt: NOW() });
+  batch.update(db.doc('classes/c1'), { memberCount: firebase.firestore.FieldValue.increment(1) });
+  await assertSucceeds(batch.commit());
+  await assertFails(as('alice').doc('classes/c1').update({ memberCount: 0 }));
+});
+
+test('only the approved members can read reactions', async () => {
+  await assertSucceeds(as('alice').collection('classes/c1/posts/p2/reactions').get());
+  await assertFails(as('bob').collection('classes/c1/posts/p2/reactions').get());
 });

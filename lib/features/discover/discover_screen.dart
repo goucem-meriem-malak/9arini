@@ -64,8 +64,9 @@ class DiscoverScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(width: Sp.s),
-                        Pressable(
-                          semanticLabel: context.t('filters'),
+                        Semantics(
+                            label: context.t('filters'),
+                            child: InkWell(
                           onTap: () => _filterSheet(context, ref),
                           child: Stack(clipBehavior: Clip.none, children: [
                             Container(
@@ -81,7 +82,7 @@ class DiscoverScreen extends ConsumerWidget {
                                 child: CircleAvatar(radius: 10, backgroundColor: context.c.error, child: Text('${f.activeCount}', style: const TextStyle(color: Colors.white, fontSize: 11))),
                               ),
                           ]),
-                        ),
+                        )),
                       ]),
                     ]),
                   ),

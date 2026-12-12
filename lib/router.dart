@@ -24,11 +24,23 @@ import 'features/tutor/tutor_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
-  void bump(Object? a, Object? b) => refresh.value++;
-  ref.listen(bootProvider, bump);
-  ref.listen(authStateProvider.select((a) => a.valueOrNull?.uid), bump);
-  ref.listen(authStateProvider.select((a) => a.isLoading), bump);
-  ref.listen(profileProvider, bump);
+
+  ref.listen(bootProvider, (previous, next) {
+    refresh.value++;
+  });
+
+  ref.listen(authStateProvider.select((a) => a.valueOrNull?.uid), (previous, next) {
+    refresh.value++;
+  });
+
+  ref.listen(authStateProvider.select((a) => a.isLoading), (previous, next) {
+    refresh.value++;
+  });
+
+  ref.listen(profileProvider, (previous, next) {
+    refresh.value++;
+  });
+
   ref.onDispose(refresh.dispose);
 
   const publicPaths = ['/onboarding', '/signin', '/signup', '/forgot'];

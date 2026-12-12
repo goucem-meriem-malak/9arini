@@ -20,6 +20,7 @@ class ClassSpaceScreen extends ConsumerStatefulWidget {
 
 class _ClassSpaceState extends ConsumerState<ClassSpaceScreen> {
   int _limit = 20;
+  bool _synced = false;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +30,10 @@ class _ClassSpaceState extends ConsumerState<ClassSpaceScreen> {
     final owner = cls != null && me?.uid == cls.tutorId;
     final repo = ref.watch(repoProvider);
     if (repo == null) return const SizedBox.shrink();
+    if (owner && !_synced) {
+      _synced = true;
+      repo.resyncSeats(widget.classId).catchError((_) {});
+    }
 
     return Scaffold(
       floatingActionButton: owner

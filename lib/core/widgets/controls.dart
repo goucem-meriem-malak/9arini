@@ -16,8 +16,9 @@ class PillButton extends StatelessWidget {
     final c = context.c;
     final enabled = onPressed != null && !loading;
     final fg = secondary ? (danger ? c.error : c.primary) : Colors.white;
-    return Pressable(
-      semanticLabel: label,
+    return Semantics(
+        label: label,
+    child: InkWell(
       onTap: enabled ? onPressed : null,
       child: AnimatedContainer(
         duration: Mo.tap,
@@ -40,7 +41,7 @@ class PillButton extends StatelessWidget {
                 ]),
         ),
       ),
-    );
+    ),);
   }
 }
 
@@ -153,7 +154,16 @@ class Tag extends StatelessWidget {
         Text(label, style: context.tx.labelMedium?.copyWith(color: fg)),
       ]),
     );
-    return onTap == null ? chip : Pressable(onTap: onTap, semanticLabel: label, child: chip);
+    return onTap == null
+        ? chip
+        : Semantics(
+      label: label,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: chip,
+      ),
+    );
   }
 }
 

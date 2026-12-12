@@ -37,7 +37,7 @@ class _ShellState extends ConsumerState<ShellScreen> {
   Widget build(BuildContext context) {
     final user = ref.watch(authStateProvider).valueOrNull;
     final unverified = user != null && !user.emailVerified;
-    final unread = ref.watch(unreadProvider).valueOrNull ?? 0;
+    final unread = ref.watch(unreadProvider);
     return Scaffold(
       extendBody: true,
       body: Column(children: [

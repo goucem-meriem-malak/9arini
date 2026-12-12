@@ -103,11 +103,38 @@ final classesOfProvider = StreamProvider.family<List<ClassModel>, String>((ref, 
 final membershipsProvider = StreamProvider<List<MemberModel>>((ref) => ref.watch(repoProvider)?.myMemberships() ?? Stream.empty());
 final childrenProvider = StreamProvider<List<ChildModel>>((ref) => ref.watch(repoProvider)?.children() ?? Stream.empty());
 final blocksProvider = StreamProvider<Map<String, String>>((ref) => ref.watch(repoProvider)?.blocks() ?? Stream.empty());
-final notificationsProvider = StreamProvider<List<NotifModel>>((ref) => ref.watch(repoProvider)?.notifications() ?? Stream.empty());
 final reviewsProvider = StreamProvider.family<List<ReviewModel>, String>((ref, id) => ref.watch(repoProvider)?.reviews(id) ?? Stream.empty());
 
-final unreadProvider = StreamProvider<int>((ref) {
-  final uid = ref.watch(uidProvider);
-  if (uid == null) return Stream.empty();
-  return FirebaseFirestore.instance.collection('users/$uid/notifications').where('read', isEqualTo: false).limit(10).snapshots().map((s) => s.size);
+final reviewStatsProvider = FutureProvider.family<({int count, double avg}), String>((ref, id) async {
+  final r = ref.watch(repoProvider);
+  if (r == null) return (count: 0, avg: 0.0);
+  return r.reviewStats(id);
+});
+
+final pendingCountProvider = FutureProvider.family<int, String>((ref, classId) async => await ref.watch(repoProvider)?.pendingCount(classId) ?? 0);
+
+/// Notifications tab: built from your memberships and the latest posts. Nothing is stored.
+final activityProvider = FutureProvider<List<Activity>>((ref) async {
+  final repo = ref.watch(repoProvider);
+  final prof = ref.watch(profileProvider).valueOrNull;
+  if (repo == null || prof == null) return <Activity>[];
+  final mems = prof.isTutor ? <MemberModel>[] : (ref.watch(membershipsProvider).valueOrNull ?? <MemberModel>[]);
+  return repo.activity(isTutor: prof.isTutor, memberships: mems);
+});
+
+class SeenNotifier extends Notifier<DateTime> {
+  @override
+  DateTime build() => DateTime.fromMillisecondsSinceEpoch(ref.read(prefsProvider).getInt('notif_seen') ?? 0);
+  void markNow() {
+    state = DateTime.now();
+    ref.read(prefsProvider).setInt('notif_seen', state.millisecondsSinceEpoch);
+  }
+}
+
+final seenProvider = NotifierProvider<SeenNotifier, DateTime>(SeenNotifier.new);
+
+final unreadProvider = Provider<int>((ref) {
+  final items = ref.watch(activityProvider).valueOrNull ?? <Activity>[];
+  final seen = ref.watch(seenProvider);
+  return items.where((a) => a.at.isAfter(seen)).length;
 });

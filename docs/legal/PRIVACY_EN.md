@@ -15,9 +15,9 @@ Version 1.0 · Effective 20 November 2026
 - We do not collect GPS location. Wilaya and commune are chosen or typed by you.
 - This version has no advertising, no analytics and no payments.
 ## 3. Where it is stored
-Your data is stored with Google Firebase (Authentication, Firestore, Storage, Cloud Functions and Cloud Messaging). Google acts as our processor. Our database is in a European region.
+Your account and class data are stored with Google Firebase (Authentication, Firestore and Cloud Messaging). Documents that tutors upload are stored with Supabase, which also runs a small server function that sends push notifications and creates short-lived file links. Google and Supabase act as our processors. We choose European regions where available.
 ## 4. Who can see what
-Tutor profiles and class pages are visible to signed-in users. A class space is visible only to its tutor and approved members. Your name and role are visible to the tutor and members of classes you join.
+Tutor profiles and class pages are visible to signed-in users. A class space is visible only to its tutor and approved members. Your name and role are visible to the tutor and members of classes you join. Reactions and poll votes are stored with your account ID; the app only shows totals.
 ## 5. Children
 A child under 13 can only be used through a parent account. We do not knowingly create accounts for children under 13.
 ## 6. Keeping and deleting data

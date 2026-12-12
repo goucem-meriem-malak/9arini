@@ -1,0 +1,5 @@
+project_id = "qarini"
+
+# We verify the Firebase ID token ourselves inside the function.
+[functions.api]
+verify_jwt = false

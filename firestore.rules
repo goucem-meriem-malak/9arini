@@ -45,7 +45,7 @@ service cloud.firestore {
         && (!('dueAt' in d) || d.dueAt == null || d.dueAt is timestamp)
         && (d.type != 'poll' || (d.options is list && d.options.size() >= 2 && d.options.size() <= 8 && d.multi is bool))
         && (d.type != 'list' || (d.listItems is list && d.listItems.size() >= 1 && d.listItems.size() <= 30))
-        && (d.type != 'document' || (str(d.filePath, 1, 300) && d.filePath.matches('classes/' + c + '/.*') && str(d.fileName, 1, 120) && d.fileSize is int && d.fileSize <= 10485760));
+        && (d.type != 'document' || (str(d.filePath, 1, 300) && d.filePath.matches(c + '/.*') && str(d.fileName, 1, 120) && d.fileSize is int && d.fileSize <= 10485760));
     }
 
     // ---------- users ----------
@@ -65,7 +65,7 @@ service cloud.firestore {
         && str(request.resource.data.name, 1, 60)
         && request.resource.data.locale in ['ar', 'fr', 'en']
         && (!changed().hasAny(['termsVersion']) || request.resource.data.termsAcceptedAt == request.time);
-      allow delete: if false;
+      allow delete: if signedIn() && me() == userId;
 
       match /children/{childId} {
         allow read, delete: if signedIn() && me() == userId;
@@ -83,18 +83,13 @@ service cloud.firestore {
         allow create: if signedIn() && me() == userId && blockedId != userId
           && keysOnly(['name', 'createdAt']) && str(request.resource.data.name, 1, 60);
       }
-      match /notifications/{nid} {
-        allow read, delete: if signedIn() && me() == userId;
-        allow update: if signedIn() && me() == userId && changed().hasOnly(['read']);
-      }
     }
 
     // ---------- tutors (public profile + reviews) ----------
     match /tutors/{tutorId} {
       allow read: if signedIn();
       allow create: if signedIn() && me() == tutorId && userData(me()).role == 'tutor'
-        && keysOnly(['name', 'bio', 'subjects', 'wilaya', 'years', 'ratingAvg', 'ratingCount'])
-        && request.resource.data.ratingAvg == 0 && request.resource.data.ratingCount == 0
+        && keysOnly(['name', 'bio', 'subjects', 'wilaya', 'years'])
         && str(request.resource.data.name, 1, 60) && str(request.resource.data.bio, 0, 600)
         && request.resource.data.subjects is list && request.resource.data.subjects.size() <= 13
         && str(request.resource.data.wilaya, 0, 3)
@@ -105,7 +100,7 @@ service cloud.firestore {
         && request.resource.data.subjects is list && request.resource.data.subjects.size() <= 13
         && str(request.resource.data.wilaya, 0, 3)
         && request.resource.data.years is int && request.resource.data.years >= 0 && request.resource.data.years <= 60;
-      allow delete: if false;
+      allow delete: if signedIn() && me() == tutorId;
 
       match /reviews/{reviewId} {
         allow read: if signedIn();
@@ -123,7 +118,7 @@ service cloud.firestore {
           && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
           && str(request.resource.data.text, 0, 500)
           && request.resource.data.updatedAt == request.time;
-        allow delete: if signedIn() && reviewId == me();
+        allow delete: if signedIn() && (reviewId == me() || tutorId == me());
       }
     }
 
@@ -131,22 +126,25 @@ service cloud.firestore {
     match /classes/{classId} {
       allow read: if signedIn();
       allow create: if verified() && userData(me()).role == 'tutor'
-        && keysOnly(['title', 'description', 'subject', 'level', 'price', 'priceUnit', 'wilaya', 'commune', 'mode', 'schedule', 'capacity', 'status', 'tutorId', 'tutorName', 'memberCount', 'pendingCount', 'createdAt'])
+        && keysOnly(['title', 'description', 'subject', 'level', 'price', 'priceUnit', 'wilaya', 'commune', 'mode', 'schedule', 'capacity', 'status', 'tutorId', 'tutorName', 'memberCount', 'createdAt'])
         && validClass(request.resource.data)
         && request.resource.data.tutorId == me()
         && request.resource.data.tutorName == userData(me()).name
-        && request.resource.data.memberCount == 0 && request.resource.data.pendingCount == 0
+        && request.resource.data.memberCount == 0
         && request.resource.data.status == 'open'
         && request.resource.data.createdAt == request.time;
       allow update: if verified() && resource.data.tutorId == me()
-        && changed().hasOnly(['title', 'description', 'subject', 'level', 'price', 'priceUnit', 'wilaya', 'commune', 'mode', 'schedule', 'capacity', 'status'])
+        && changed().hasOnly(['title', 'description', 'subject', 'level', 'price', 'priceUnit', 'wilaya', 'commune', 'mode', 'schedule', 'capacity', 'status', 'memberCount'])
         && validClass(request.resource.data)
-        && request.resource.data.capacity >= resource.data.memberCount;
-      allow delete: if false;
+        && request.resource.data.memberCount is int
+        && request.resource.data.memberCount >= 0
+        && request.resource.data.memberCount <= request.resource.data.capacity;
+      allow delete: if verified() && resource.data.tutorId == me();
 
       match /private/{docId} {
         allow read: if signedIn() && canRead(classId);
-        allow write: if verified() && isTutorOf(classId)
+        allow delete: if verified() && isTutorOf(classId);
+        allow create, update: if verified() && isTutorOf(classId)
           && keysOnly(['onlineLink'])
           && str(request.resource.data.onlineLink, 0, 300)
           && (request.resource.data.onlineLink == '' || request.resource.data.onlineLink.matches('https://.*'));
@@ -175,7 +173,8 @@ service cloud.firestore {
         allow delete: if verified() && isTutorOf(classId);
 
         match /reactions/{reactionId} {
-          allow read, delete: if signedIn() && reactionId == me();
+          allow read: if signedIn() && canRead(classId);
+          allow delete: if signedIn() && (reactionId == me() || isTutorOf(classId));
           allow create, update: if verified() && reactionId == me() && canRead(classId)
             && keysOnly(['uid', 'emoji', 'createdAt'])
             && request.resource.data.uid == me()
@@ -183,7 +182,8 @@ service cloud.firestore {
             && request.resource.data.createdAt == request.time;
         }
         match /votes/{voteId} {
-          allow read, delete: if signedIn() && voteId == me();
+          allow read: if signedIn() && canRead(classId);
+          allow delete: if signedIn() && (voteId == me() || isTutorOf(classId));
           allow create, update: if verified() && voteId == me() && canRead(classId)
             && keysOnly(['uid', 'options', 'updatedAt'])
             && request.resource.data.uid == me()
@@ -207,8 +207,13 @@ service cloud.firestore {
 
     // Lets a signed-in user list their own memberships across classes.
     match /{path=**}/members/{memberId} {
-      allow read: if signedIn() && resource.data.uid == me();
+      allow read: if signedIn() && (resource.data.uid == me() || resource.data.tutorId == me());
     }
+    // Lets a user find their own comments, reviews, reactions and votes (export and deletion).
+    match /{path=**}/comments/{id} { allow read: if signedIn() && resource.data.authorId == me(); }
+    match /{path=**}/reviews/{id} { allow read: if signedIn() && resource.data.authorId == me(); }
+    match /{path=**}/reactions/{id} { allow read: if signedIn() && resource.data.uid == me(); }
+    match /{path=**}/votes/{id} { allow read: if signedIn() && resource.data.uid == me(); }
 
     // ---------- reports (write-only) ----------
     match /reports/{reportId} {

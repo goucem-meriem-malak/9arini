@@ -168,9 +168,11 @@ class _SignUpState extends ConsumerState<SignUpScreen> {
     final c = context.c;
     final sel = _role == role;
     return Expanded(
-      child: Pressable(
-        semanticLabel: context.t('role_$role'),
-        onTap: () => setState(() => _role = role),
+      child: Semantics(
+        label: context.t('role_$role'),
+        child: InkWell(
+            onTap: () => setState(() => _role = role),
+
         child: AnimatedContainer(
           duration: Mo.tap,
           curve: Mo.curve,
@@ -189,7 +191,7 @@ class _SignUpState extends ConsumerState<SignUpScreen> {
           ]),
         ),
       ),
-    );
+    ),);
   }
 
   @override

@@ -13,9 +13,9 @@ Version 1.0 · En vigueur le 20 novembre 2026
 - Nous ne collectons pas la position GPS. La wilaya et la commune sont choisies ou saisies par vous.
 - Cette version n’a ni publicité, ni statistiques, ni paiements.
 ## 3. Où sont stockées les données
-Vos données sont stockées chez Google Firebase (Authentication, Firestore, Storage, Cloud Functions et Cloud Messaging). Google est notre sous-traitant. Notre base de données est dans une région européenne.
+Les données de compte et de cours sont stockées chez Google Firebase (Authentication, Firestore et Cloud Messaging). Les documents envoyés par les professeurs sont stockés chez Supabase, qui exécute aussi une petite fonction serveur pour envoyer les notifications push et créer des liens de fichiers de courte durée. Google et Supabase sont nos sous-traitants. Nous choisissons des régions européennes lorsque c’est possible.
 ## 4. Qui voit quoi
-Les profils des professeurs et les pages de cours sont visibles des utilisateurs connectés. L’espace d’un cours n’est visible que de son professeur et des membres acceptés. Votre nom et votre rôle sont visibles du professeur et des membres des cours que vous rejoignez.
+Les profils des professeurs et les pages de cours sont visibles des utilisateurs connectés. L’espace d’un cours n’est visible que de son professeur et des membres acceptés. Votre nom et votre rôle sont visibles du professeur et des membres des cours que vous rejoignez. Les réactions et votes de sondage sont enregistrés avec l’identifiant de votre compte ; l’application n’affiche que les totaux.
 ## 5. Enfants
 Un enfant de moins de 13 ans ne peut être utilisé que via un compte parent. Nous ne créons pas sciemment de compte pour un enfant de moins de 13 ans.
 ## 6. Conservation et suppression

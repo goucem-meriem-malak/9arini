@@ -43,9 +43,10 @@ class ClassCard extends StatelessWidget {
     final full = m.isFull;
     return FadeSlideIn(
       index: index,
-      child: Pressable(
+        child: Semantics(
+        label: m.title,
+        child: InkWell(
         onTap: onTap,
-        semanticLabel: m.title,
         child: Container(
           margin: const EdgeInsets.only(bottom: Sp.m),
           padding: const EdgeInsets.all(Sp.l),
@@ -75,6 +76,6 @@ class ClassCard extends StatelessWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 }

@@ -103,13 +103,15 @@ class ProfileScreen extends ConsumerWidget {
             }),
             _tile(context, Icons.delete_forever_rounded, context.t('delete_account'), () async {
               if (!await confirmDialog(context, context.t('delete_confirm'), action: context.t('delete'))) return;
+              if (!context.mounted) return;
               try {
+                if (!await _reauth(context)) return;
                 await PushService.stop();
-                await ref.read(repoProvider)!.deleteAccount();
+                await ref.read(repoProvider)!.deleteAllData(tutor: p.isTutor);
+                await FirebaseAuth.instance.currentUser?.delete();
                 try {
                   await GoogleSignIn().signOut();
                 } catch (_) {}
-                await FirebaseAuth.instance.signOut();
               } catch (e) {
                 if (context.mounted) context.toast(errText(context, e));
               }
@@ -119,6 +121,37 @@ class ProfileScreen extends ConsumerWidget {
         ]),
       ),
     ]);
+  }
+
+  /// Firebase asks for a fresh login before deleting an account.
+  Future<bool> _reauth(BuildContext context) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return false;
+    final isGoogle = user.providerData.any((p) => p.providerId == 'google.com');
+    if (isGoogle) {
+      final g = await GoogleSignIn().signIn();
+      if (g == null) return false;
+      final a = await g.authentication;
+      await user.reauthenticateWithCredential(GoogleAuthProvider.credential(accessToken: a.accessToken, idToken: a.idToken));
+      return true;
+    }
+    final pass = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ctx.t('confirm_password')),
+        content: TextField(controller: pass, obscureText: true, autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(ctx.t('cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(ctx.t('continue_btn'))),
+        ],
+      ),
+    );
+    final text = pass.text;
+    pass.dispose();
+    if (ok != true) return false;
+    await user.reauthenticateWithCredential(EmailAuthProvider.credential(email: user.email ?? '', password: text));
+    return true;
   }
 
   void _about(BuildContext context) {
