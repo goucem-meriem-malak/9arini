@@ -6,7 +6,6 @@
 <p align="center"><b>Find the right tutor. Learn anything.</b></p>
 
 
-
 <p align="center">
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-Dart-02569B" />
   <img alt="Firebase" src="https://img.shields.io/badge/Firebase-Spark%20(free)-FFCA28" />
